@@ -9,8 +9,8 @@ const createTransporter = () => {
   const pass = process.env.GMAIL_APP_PASSWORD;
 
   // Debug output
-  console.log('GMAIL_USER:', user);
-  console.log('GMAIL_APP_PASSWORD:', pass);
+  //console.log('GMAIL_USER:', user);
+  //console.log('GMAIL_APP_PASSWORD:', pass);
 
   return nodemailer.createTransport({
     service: 'gmail',
@@ -155,34 +155,72 @@ const createAutoReplyTemplate = (formData) => {
 };
 
 // Send contact form email
+// export const sendContactEmail = async (formData) => {
+//   try {
+//     const transporter = createTransporter();
+    
+//     // Email to company
+//     const companyEmail = createContactEmailTemplate(formData);
+//     await transporter.sendMail({
+//       from: process.env.GMAIL_USER,
+//       to: process.env.CONTACT_EMAIL,
+//       subject: companyEmail.subject,
+//       html: companyEmail.html
+//     });
+    
+//     // Auto-reply to customer
+//     const autoReply = createAutoReplyTemplate(formData);
+//     await transporter.sendMail({
+//       from: process.env.GMAIL_USER,
+//       to: formData.email,
+//       subject: autoReply.subject,
+//       html: autoReply.html
+//     });
+    
+//     return { success: true, message: 'Emails sent successfully' };
+//   } catch (error) {
+//     console.error('Email sending error:', error);
+//     return { success: false, message: 'Failed to send email', error: error.message };
+//   }
+// };
+import sgMail from "@sendgrid/mail";
+
 export const sendContactEmail = async (formData) => {
   try {
-    const transporter = createTransporter();
-    
+    sgMail.setApiKey(process.env.SENDGRID_API_KEY);
+
     // Email to company
     const companyEmail = createContactEmailTemplate(formData);
-    await transporter.sendMail({
-      from: process.env.GMAIL_USER,
+
+    await sgMail.send({
       to: process.env.CONTACT_EMAIL,
+      from: process.env.FROM_EMAIL,  
       subject: companyEmail.subject,
-      html: companyEmail.html
+      html: companyEmail.html,
     });
-    
+
     // Auto-reply to customer
     const autoReply = createAutoReplyTemplate(formData);
-    await transporter.sendMail({
-      from: process.env.GMAIL_USER,
+
+    await sgMail.send({
       to: formData.email,
+      from: process.env.FROM_EMAIL,
       subject: autoReply.subject,
-      html: autoReply.html
+      html: autoReply.html,
     });
-    
-    return { success: true, message: 'Emails sent successfully' };
+
+    return { success: true, message: "Emails sent successfully" };
   } catch (error) {
-    console.error('Email sending error:', error);
-    return { success: false, message: 'Failed to send email', error: error.message };
+    console.error("SendGrid Error:", error);
+
+    return {
+      success: false,
+      message: "Failed to send email",
+      error: error.message,
+    };
   }
 };
+
 
 // Send newsletter subscription email
 export const sendNewsletterEmail = async (email) => {
